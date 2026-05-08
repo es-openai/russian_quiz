@@ -1149,12 +1149,8 @@
         return makeCardinalPrompt(number, caseId, gender);
       }
 
-      function titleNumber(number, gender, mode) {
-        if (mode === "ordinal") {
-          return ordinalNumberWords(number, "nom", gender).words.join(" ").toUpperCase();
-        }
-
-        return declineNumberWords(number, "nom", "masc").join(" ").toUpperCase();
+      function titleNumber(number) {
+        return String(number);
       }
 
       function answerOptions(answer) {
@@ -1187,7 +1183,7 @@
             promptHtml: prompt.html,
             answer: prompt.answer,
             options: answerOptions(prompt.answer),
-            titleNumber: titleNumber(number, gender, mode),
+            titleNumber: titleNumber(number),
           };
         });
       }
