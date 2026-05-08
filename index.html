@@ -54,6 +54,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 16px;
+        flex-wrap: wrap;
       }
 
       .brand {
@@ -109,6 +110,34 @@
         color: var(--muted);
         font-size: 0.78rem;
         text-transform: uppercase;
+      }
+
+      .mode-picker {
+        min-width: 230px;
+        padding: 9px 11px;
+        border: 1px solid rgba(36, 48, 68, 0.14);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.82);
+        box-shadow: 0 12px 30px rgba(36, 48, 68, 0.08);
+        display: grid;
+        gap: 4px;
+      }
+
+      .mode-picker label {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 780;
+        text-transform: uppercase;
+      }
+
+      .mode-picker select {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 800;
       }
 
       .stage {
@@ -533,6 +562,11 @@
           align-items: stretch;
         }
 
+        .mode-picker {
+          order: 3;
+          width: 100%;
+        }
+
         .brand p {
           display: none;
         }
@@ -594,9 +628,16 @@
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">1</div>
           <div>
-            <h1>Падежи числительных</h1>
-            <p>20 коротких вопросов на окончания</p>
+            <h1>Тренажер числительных</h1>
+            <p>Выбери тип и тренируй окончания</p>
           </div>
+        </div>
+        <div class="mode-picker">
+          <label for="numberMode">Тип числительных</label>
+          <select id="numberMode">
+            <option value="ordinal" selected>который? порядковые</option>
+            <option value="cardinal">сколько? количественные</option>
+          </select>
         </div>
         <div class="progress-pill" aria-live="polite">
           <strong id="progressCount">1/20</strong>
@@ -619,13 +660,36 @@
         { id: "ins", name: "Творительный падеж", question: "горжусь кем? чем?" },
         { id: "prep", name: "Предложный падеж", question: "думаю о ком? о чем?" },
       ];
-      const FOX_MESSAGES = [
-        "Смотри на слово-помощник в вопросе, и окончание станет заметнее.",
-        "Ты уже почти у цели. Проверь падеж и род, потом выбирай окончание.",
-        "Спокойно: одно окончание точно подходит лучше остальных.",
-        "Отличный ход - сначала проговори фразу целиком.",
-        "Я рядом! Даже сложное числительное можно разобрать по частям.",
-      ];
+      const NUMBER_MODES = {
+        ordinal: {
+          kicker: "Порядковое числительное",
+          promptLabel: "Выбери окончание: который по счету?",
+          title: "который? порядковые",
+          wrongFeedback: "Почти. Проверь род, падеж и вопрос: который по счету?",
+        },
+        cardinal: {
+          kicker: "Количественное числительное",
+          promptLabel: "Выбери окончание: сколько?",
+          title: "сколько? количественные",
+          wrongFeedback: "Почти. Проверь падеж, число и вопрос: сколько?",
+        },
+      };
+      const FOX_MESSAGES = {
+        ordinal: [
+          "Порядковые числительные ведут себя как прилагательные: род, число и падеж важны.",
+          "Спроси: который по счету? Потом подбери окончание к существительному.",
+          "Ты уже почти у цели. Проверь падеж и род, потом выбирай окончание.",
+          "Отличный ход - сначала проговори фразу целиком.",
+          "Я рядом! В составном числе обычно меняется последнее слово.",
+        ],
+        cardinal: [
+          "Смотри на слово-помощник в вопросе, и окончание станет заметнее.",
+          "Ты уже почти у цели. Проверь падеж и род, потом выбирай окончание.",
+          "Спокойно: одно окончание точно подходит лучше остальных.",
+          "Отличный ход - сначала проговори фразу целиком.",
+          "Я рядом! Даже сложное числительное можно разобрать по частям.",
+        ],
+      };
       const GENDERS = ["masc", "fem", "neut"];
       const GENDER_LABELS = {
         masc: "мужской род",
@@ -769,6 +833,59 @@
         80: { nom: "восемьдесят", gen: "восьмидесяти", dat: "восьмидесяти", acc: "восемьдесят", ins: "восемьюдесятью", prep: "восьмидесяти" },
         90: { nom: "девяносто", gen: "девяноста", dat: "девяноста", acc: "девяносто", ins: "девяноста", prep: "девяноста" },
       };
+      const ORDINAL_BASES = {
+        1: { stem: "перв", type: "hard" },
+        2: { stem: "втор", type: "oy" },
+        3: { stem: "трет", type: "soft" },
+        4: { stem: "четверт", type: "hard" },
+        5: { stem: "пят", type: "hard" },
+        6: { stem: "шест", type: "oy" },
+        7: { stem: "седьм", type: "oy" },
+        8: { stem: "восьм", type: "oy" },
+        9: { stem: "девят", type: "hard" },
+        10: { stem: "десят", type: "hard" },
+        11: { stem: "одиннадцат", type: "hard" },
+        12: { stem: "двенадцат", type: "hard" },
+        13: { stem: "тринадцат", type: "hard" },
+        14: { stem: "четырнадцат", type: "hard" },
+        15: { stem: "пятнадцат", type: "hard" },
+        16: { stem: "шестнадцат", type: "hard" },
+        17: { stem: "семнадцат", type: "hard" },
+        18: { stem: "восемнадцат", type: "hard" },
+        19: { stem: "девятнадцат", type: "hard" },
+      };
+      const ORDINAL_TENS = {
+        20: { stem: "двадцат", type: "hard" },
+        30: { stem: "тридцат", type: "hard" },
+        40: { stem: "сороков", type: "oy" },
+        50: { stem: "пятидесят", type: "hard" },
+        60: { stem: "шестидесят", type: "hard" },
+        70: { stem: "семидесят", type: "hard" },
+        80: { stem: "восьмидесят", type: "hard" },
+        90: { stem: "девяност", type: "hard" },
+      };
+      const ORDINAL_ENDINGS = {
+        hard: {
+          masc: { nom: "ый", gen: "ого", dat: "ому", acc: "ый", ins: "ым", prep: "ом" },
+          fem: { nom: "ая", gen: "ой", dat: "ой", acc: "ую", ins: "ой", prep: "ой" },
+          neut: { nom: "ое", gen: "ого", dat: "ому", acc: "ое", ins: "ым", prep: "ом" },
+        },
+        oy: {
+          masc: { nom: "ой", gen: "ого", dat: "ому", acc: "ой", ins: "ым", prep: "ом" },
+          fem: { nom: "ая", gen: "ой", dat: "ой", acc: "ую", ins: "ой", prep: "ой" },
+          neut: { nom: "ое", gen: "ого", dat: "ому", acc: "ое", ins: "ым", prep: "ом" },
+        },
+        soft: {
+          masc: { nom: "ий", gen: "его", dat: "ему", acc: "ий", ins: "им", prep: "ем" },
+          fem: { nom: "я", gen: "ей", dat: "ей", acc: "ю", ins: "ей", prep: "ей" },
+          neut: { nom: "е", gen: "его", dat: "ему", acc: "е", ins: "им", prep: "ем" },
+        },
+      };
+      const SOFT_STEM_CASES = {
+        masc: { nom: false, gen: true, dat: true, acc: false, ins: true, prep: true },
+        fem: { nom: true, gen: true, dat: true, acc: true, ins: true, prep: true },
+        neut: { nom: true, gen: true, dat: true, acc: true, ins: true, prep: true },
+      };
       const ENDING_HINTS = {
         один: ["од", "ин"],
         одно: ["од", "но"],
@@ -858,6 +975,17 @@
         "емя",
         "ьмя",
         "ью",
+        "ый",
+        "ий",
+        "ая",
+        "ую",
+        "ое",
+        "ым",
+        "его",
+        "ему",
+        "я",
+        "ей",
+        "ю",
       ];
       const CONFETTI_COLORS = ["#3d73d8", "#1f9a8a", "#e45b4f", "#f0b429", "#8157c2"];
       const IDLE_ANIMATION_MS = 1500;
@@ -875,6 +1003,9 @@
       const app = document.querySelector("#app");
       const progressCount = document.querySelector("#progressCount");
       const confettiLayer = document.querySelector("#confettiLayer");
+      const numberModeSelect = document.querySelector("#numberMode");
+
+      let numberMode = numberModeSelect.value;
 
       function randomItem(items) {
         return items[Math.floor(Math.random() * items.length)];
@@ -942,7 +1073,7 @@
         return [word.slice(0, -1), word.slice(-1)];
       }
 
-      function makePrompt(number, caseId, gender) {
+      function makeCardinalPrompt(number, caseId, gender) {
         const words = declineNumberWords(number, caseId, gender);
         const finalWord = words[words.length - 1];
         const [stem, ending] = splitEnding(finalWord);
@@ -952,6 +1083,78 @@
           html: `${preparedWords.join(" ")} ${nounForm(number, caseId, gender)}`,
           answer: ending,
         };
+      }
+
+      function ordinalBase(number) {
+        if (number < 20) {
+          return ORDINAL_BASES[number];
+        }
+
+        const onesValue = number % 10;
+        if (onesValue === 0) {
+          return ORDINAL_TENS[number];
+        }
+
+        return ORDINAL_BASES[onesValue];
+      }
+
+      function ordinalWordPart(number, caseId, gender) {
+        const base = ordinalBase(number);
+        const ending = ORDINAL_ENDINGS[base.type][gender][caseId];
+        const stem = base.type === "soft" && SOFT_STEM_CASES[gender][caseId] ? `${base.stem}ь` : base.stem;
+
+        return {
+          stem,
+          ending,
+          word: `${stem}${ending}`,
+        };
+      }
+
+      function ordinalNumberWords(number, caseId, gender) {
+        if (number < 20 || number % 10 === 0) {
+          const finalPart = ordinalWordPart(number, caseId, gender);
+          return {
+            prefix: [],
+            finalPart,
+            words: [finalPart.word],
+          };
+        }
+
+        const tensValue = Math.floor(number / 10) * 10;
+        const finalPart = ordinalWordPart(number % 10, caseId, gender);
+        const prefix = [TENS[tensValue].nom];
+
+        return {
+          prefix,
+          finalPart,
+          words: [...prefix, finalPart.word],
+        };
+      }
+
+      function makeOrdinalPrompt(number, caseId, gender) {
+        const ordinal = ordinalNumberWords(number, caseId, gender);
+        const preparedWords = [...ordinal.prefix, `${ordinal.finalPart.stem}<span class="blank">__</span>`];
+
+        return {
+          html: `${preparedWords.join(" ")} ${NOUNS[gender].singular[caseId]}`,
+          answer: ordinal.finalPart.ending,
+        };
+      }
+
+      function makePrompt(number, caseId, gender, mode) {
+        if (mode === "ordinal") {
+          return makeOrdinalPrompt(number, caseId, gender);
+        }
+
+        return makeCardinalPrompt(number, caseId, gender);
+      }
+
+      function titleNumber(number, gender, mode) {
+        if (mode === "ordinal") {
+          return ordinalNumberWords(number, "nom", gender).words.join(" ").toUpperCase();
+        }
+
+        return declineNumberWords(number, "nom", "masc").join(" ").toUpperCase();
       }
 
       function answerOptions(answer) {
@@ -973,16 +1176,18 @@
           const number = Math.floor(Math.random() * 99) + 1;
           const caseInfo = randomItem(CASES);
           const gender = randomItem(GENDERS);
-          const prompt = makePrompt(number, caseInfo.id, gender);
+          const mode = numberMode;
+          const prompt = makePrompt(number, caseInfo.id, gender, mode);
 
           return {
             number,
+            mode,
             caseInfo,
             gender,
             promptHtml: prompt.html,
             answer: prompt.answer,
             options: answerOptions(prompt.answer),
-            titleNumber: declineNumberWords(number, "nom", "masc").join(" ").toUpperCase(),
+            titleNumber: titleNumber(number, gender, mode),
           };
         });
       }
@@ -1064,7 +1269,9 @@
 
       function renderQuestion() {
         const question = questions[currentIndex];
-        const foxMessage = FOX_MESSAGES[currentIndex % FOX_MESSAGES.length];
+        const modeInfo = NUMBER_MODES[question.mode];
+        const foxMessages = FOX_MESSAGES[question.mode];
+        const foxMessage = foxMessages[currentIndex % foxMessages.length];
         progressCount.textContent = `${currentIndex + 1}/${TOTAL_QUESTIONS}`;
         window.location.hash = `question-${currentIndex + 1}`;
         firstAttemptClean = true;
@@ -1074,7 +1281,7 @@
           <article class="quiz-panel">
             <header class="question-header">
               <div>
-                <p class="question-kicker">Числительное в именительном падеже</p>
+                <p class="question-kicker">${modeInfo.kicker}</p>
                 <h2 class="number-title">${question.titleNumber}</h2>
               </div>
               <div class="case-chip">${question.caseInfo.name}<br>${question.caseInfo.question}</div>
@@ -1082,7 +1289,7 @@
 
             <div class="question-body">
               <div class="prompt-block">
-                <div class="prompt-label">${GENDER_LABELS[question.gender]}. Выбери окончание:</div>
+                <div class="prompt-label">${GENDER_LABELS[question.gender]}. ${modeInfo.promptLabel}</div>
                 <p class="prompt">${question.promptHtml}</p>
               </div>
               <div class="coach">
@@ -1153,7 +1360,7 @@
         setFoxEmotion("sad");
         button.classList.add("wrong");
         button.disabled = true;
-        feedback.textContent = "Почти. Попробуй другое окончание.";
+        feedback.textContent = NUMBER_MODES[question.mode].wrongFeedback;
       }
 
       function nextQuestion() {
@@ -1214,11 +1421,17 @@
       }
 
       function startSession() {
+        clearIdleTimers();
         questions = generateQuestions();
         currentIndex = 0;
         firstTryCorrect = 0;
         renderQuestion();
       }
+
+      numberModeSelect.addEventListener("change", () => {
+        numberMode = numberModeSelect.value;
+        startSession();
+      });
 
       startSession();
     </script>
